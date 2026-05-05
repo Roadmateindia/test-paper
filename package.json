@@ -1,0 +1,13 @@
+{
+  "name": "testprep-platform",
+  "version": "1.0.0",
+  "description": "TestPrep - Online Exam Preparation Platform",
+  "scripts": {
+    "backend": "cd backend && npm run dev",
+    "web": "cd web && npm run dev",
+    "mobile": "cd mobile && npx expo start",
+    "setup-db": "cd backend && npm run setup",
+    "install:all": "cd backend && npm install && cd ../web && npm install && cd ../mobile && npm install"
+  },
+  "private": true
+}

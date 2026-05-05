@@ -1,0 +1,35 @@
+# Node modules
+node_modules/
+**/node_modules/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+
+# Env files
+.env
+.env.*
+
+# Build folders
+dist/
+build/
+.next/
+out/
+
+# Mobile (React Native / Expo)
+android/
+ios/
+.expo/
+
+# IDE files
+.vscode/
+.idea/
+
+# Misc
+coverage/
