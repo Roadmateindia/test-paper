@@ -96,6 +96,7 @@ export const adminCreateInstitute = (data) => api.post('/admin/institutes', data
 export const adminUpdateInstitute = (id, data) => api.put(`/admin/institutes/${id}`, data);
 
 export const adminGetUsers = (params) => api.get('/admin/users', { params });
+export const adminCreateUser = (data) => api.post('/admin/users', data);
 export const adminUpdateUser = (id, data) => api.put(`/admin/users/${id}`, data);
 
 export const adminGetTests = (params) => api.get('/admin/tests', { params });

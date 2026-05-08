@@ -11,6 +11,7 @@ const useAuthStore = create(
       isLoading: false,
       isAuthenticated: false,
       isAdmin: false,
+      role: 'student',
 
       setTokens: (tokens) => {
         localStorage.setItem('accessToken', tokens.accessToken);
@@ -25,7 +26,8 @@ const useAuthStore = create(
         try {
           const { data } = await api.verifyOTP(mobile, otp);
           get().setTokens(data.tokens);
-          set({ user: data.user, isLoading: false, isAdmin: !!data.user?.isAdmin });
+          const role = data.user?.role || 'student';
+          set({ user: data.user, isLoading: false, isAdmin: role !== 'student', role });
           return data;
         } catch (err) {
           set({ isLoading: false });
@@ -37,20 +39,22 @@ const useAuthStore = create(
         try { await api.logout(); } catch {}
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
-        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false, isAdmin: false });
+        localStorage.removeItem('auth-store');
+        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false, isAdmin: false, role: 'student' });
       },
 
       fetchProfile: async () => {
         try {
           const { data } = await api.getProfile();
-          set({ user: data.user, isAdmin: !!data.user?.isAdmin });
+          const role = data.user?.role || 'student';
+          set({ user: data.user, isAdmin: role !== 'student', role });
           return data.user;
         } catch (err) {
           if (err.response?.status === 401) {
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
             localStorage.removeItem('auth-store');
-            set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });
+            set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false, isAdmin: false, role: 'student' });
           }
         }
       },
@@ -63,7 +67,12 @@ const useAuthStore = create(
     }),
     {
       name: 'auth-store',
-      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated, isAdmin: state.isAdmin }),
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+        isAdmin: state.isAdmin,
+        role: state.role,
+      }),
     }
   )
 );

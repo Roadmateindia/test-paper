@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { adminGetTests, adminGetCategories } from '../../utils/api';
+import { adminGetTests, getCategories } from '../../utils/api';
 
 export default function AdminTestsPage() {
   const [tests, setTests] = useState([]);
@@ -21,7 +21,7 @@ export default function AdminTestsPage() {
   }, [page, filters]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { adminGetCategories().then(r => setCategories(r.data.categories)); }, []);
+  useEffect(() => { getCategories().then(r => setCategories(r.data.categories)); }, []);
 
   const totalPages = Math.ceil(total / LIMIT);
 

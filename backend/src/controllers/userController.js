@@ -4,7 +4,7 @@ const db = require('../config/database');
 const getProfile = async (req, res, next) => {
   try {
     const { rows } = await db.query(`
-      SELECT u.id, u.mobile, u.name, u.email, u.profile_completed, u.is_admin,
+      SELECT u.id, u.mobile, u.name, u.email, u.profile_completed, u.is_admin, u.role,
              u.created_at, u.last_login_at,
              c.id as category_id, c.name as category_name, c.slug as category_slug,
              i.id as institute_id, i.name as institute_name, i.code as institute_code
@@ -25,6 +25,7 @@ const getProfile = async (req, res, next) => {
         email: user.email,
         profileCompleted: !!user.profile_completed,
         isAdmin: !!user.is_admin,
+        role: user.role || 'student',
         createdAt: user.created_at,
         lastLoginAt: user.last_login_at,
         category: user.category_id ? { id: user.category_id, name: user.category_name, slug: user.category_slug } : null,

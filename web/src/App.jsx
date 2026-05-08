@@ -32,9 +32,14 @@ const ProfileRoute = ({ children }) => {
 };
 
 const AdminRoute = ({ children }) => {
-  const { isAuthenticated, isAdmin } = useAuthStore();
+  const { isAuthenticated, role, isAdmin, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (!isAdmin) return <Navigate to="/dashboard" replace />;
+  const hasAdminAccess = role !== 'student'
+    || isAdmin
+    || user?.isAdmin
+    || user?.role === 'super_admin'
+    || user?.role === 'institute_admin';
+  if (!hasAdminAccess) return <Navigate to="/dashboard" replace />;
   return children;
 };
 

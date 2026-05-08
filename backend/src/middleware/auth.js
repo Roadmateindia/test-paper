@@ -11,7 +11,7 @@ const authenticate = async (req, res, next) => {
     const decoded = verifyAccessToken(token);
 
     const { rows } = await db.query(
-      'SELECT id, mobile, name, category_id, institute_id, is_active, profile_completed, is_admin FROM tp_users WHERE id = ?',
+      'SELECT id, mobile, name, category_id, institute_id, is_active, profile_completed, is_admin, role FROM tp_users WHERE id = ?',
       [decoded.userId]
     );
     if (!rows.length || !rows[0].is_active) {

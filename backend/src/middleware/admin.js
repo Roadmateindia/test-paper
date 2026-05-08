@@ -1,8 +1,14 @@
-const requireAdmin = (req, res, next) => {
-  if (!req.user?.is_admin) {
-    return res.status(403).json({ success: false, message: 'Admin access required' });
+const requireRole = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Access denied' });
   }
   next();
 };
 
-module.exports = { requireAdmin };
+const requireAnyAdmin = requireRole('super_admin', 'institute_admin');
+const requireSuperAdmin = requireRole('super_admin');
+
+// Legacy alias kept for any existing references
+const requireAdmin = requireSuperAdmin;
+
+module.exports = { requireRole, requireAnyAdmin, requireSuperAdmin, requireAdmin };

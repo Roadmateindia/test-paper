@@ -2,19 +2,44 @@ import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 
-const NAV = [
-  { to: '/admin', label: 'Dashboard', icon: '📊', end: true },
-  { to: '/admin/questions', label: 'Questions', icon: '❓' },
-  { to: '/admin/categories', label: 'Categories & Subjects', icon: '📚' },
-  { to: '/admin/institutes', label: 'Institutes', icon: '🏫' },
-  { to: '/admin/users', label: 'Users', icon: '👥' },
-  { to: '/admin/tests', label: 'Test History', icon: '📝' },
+const ALL_NAV = [
+  { to: '/admin', label: 'Dashboard', icon: '📊', end: true, roles: ['super_admin', 'institute_admin'] },
+  { to: '/admin/questions', label: 'Questions', icon: '❓', roles: ['super_admin'] },
+  { to: '/admin/categories', label: 'Categories & Subjects', icon: '📚', roles: ['super_admin'] },
+  { to: '/admin/institutes', label: 'Institutes', icon: '🏫', roles: ['super_admin'] },
+  { to: '/admin/users', label: 'Users', icon: '👥', roles: ['super_admin', 'institute_admin'] },
+  { to: '/admin/tests', label: 'Test History', icon: '📝', roles: ['super_admin', 'institute_admin'] },
 ];
 
+const ROLE_LABELS = {
+  super_admin: { label: 'Super Admin', color: '#6C47FF' },
+  institute_admin: { label: 'Institute Admin', color: '#F59E0B' },
+  student: { label: 'Student', color: '#8888AA' },
+};
+
 export default function AdminLayout() {
-  const { user, logout } = useAuthStore();
+  const { user, role, isAdmin, logout } = useAuthStore();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Derive effective role from all persisted signals to handle stale cache
+  const effectiveRole = (role && role !== 'student')
+    ? role
+    : (user?.role && user.role !== 'student')
+      ? user.role
+      : isAdmin
+        ? 'super_admin'
+        : 'student';
+
+  const nav = ALL_NAV.filter(item => item.roles.includes(effectiveRole));
+  const roleInfo = ROLE_LABELS[effectiveRole] || ROLE_LABELS.student;
+
+  // Sync effectiveRole into store so child pages get correct role
+  React.useEffect(() => {
+    if (effectiveRole !== role) {
+      useAuthStore.setState({ role: effectiveRole, isAdmin: effectiveRole !== 'student' });
+    }
+  }, [effectiveRole, role]);
 
   const handleLogout = async () => {
     await logout();
@@ -26,14 +51,21 @@ export default function AdminLayout() {
       {/* Sidebar */}
       <aside style={{ ...styles.sidebar, width: collapsed ? 64 : 220 }}>
         <div style={styles.sidebarHeader}>
-          {!collapsed && <span style={styles.logo}>Admin Panel</span>}
+          {!collapsed && (
+            <div>
+              <div style={styles.logo}>Admin Panel</div>
+              <div style={{ fontSize: 11, color: roleInfo.color, fontWeight: 600, marginTop: 2 }}>
+                {roleInfo.label}
+              </div>
+            </div>
+          )}
           <button style={styles.collapseBtn} onClick={() => setCollapsed(c => !c)}>
             {collapsed ? '→' : '←'}
           </button>
         </div>
 
         <nav style={styles.nav}>
-          {NAV.map(item => (
+          {nav.map(item => (
             <NavLink
               key={item.to}
               to={item.to}

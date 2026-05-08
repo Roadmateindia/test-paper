@@ -73,6 +73,7 @@ const verifyOTPAndLogin = async (req, res, next) => {
         instituteId: user.institute_id,
         profileCompleted: !!user.profile_completed,
         isAdmin: !!user.is_admin,
+        role: user.role || 'student',
       },
     });
   } catch (err) {

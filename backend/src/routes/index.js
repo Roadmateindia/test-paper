@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { authenticate, requireProfileComplete } = require('../middleware/auth');
-const { requireAdmin } = require('../middleware/admin');
+const { requireAnyAdmin, requireSuperAdmin } = require('../middleware/admin');
 
 // Controllers
 const authController = require('../controllers/authController');
@@ -50,31 +50,39 @@ router.post('/tests/:testId/submit', authenticate, testController.submitTest);
 router.get('/tests/:testId/result', authenticate, testController.getResult);
 
 // ============================================================
-// ADMIN ROUTES (admin only)
+// ADMIN ROUTES
 // ============================================================
-router.get('/admin/dashboard', authenticate, requireAdmin, adminController.getDashboardStats);
 
-router.get('/admin/questions', authenticate, requireAdmin, adminController.getQuestions);
-router.post('/admin/questions', authenticate, requireAdmin, adminController.createQuestion);
-router.put('/admin/questions/:id', authenticate, requireAdmin, adminController.updateQuestion);
-router.delete('/admin/questions/:id', authenticate, requireAdmin, adminController.deleteQuestion);
+// Dashboard — any admin
+router.get('/admin/dashboard', authenticate, requireAnyAdmin, adminController.getDashboardStats);
 
-router.get('/admin/categories', authenticate, requireAdmin, adminController.getCategories);
-router.post('/admin/categories', authenticate, requireAdmin, adminController.createCategory);
-router.put('/admin/categories/:id', authenticate, requireAdmin, adminController.updateCategory);
+// Questions — super_admin only
+router.get('/admin/questions', authenticate, requireSuperAdmin, adminController.getQuestions);
+router.post('/admin/questions', authenticate, requireSuperAdmin, adminController.createQuestion);
+router.put('/admin/questions/:id', authenticate, requireSuperAdmin, adminController.updateQuestion);
+router.delete('/admin/questions/:id', authenticate, requireSuperAdmin, adminController.deleteQuestion);
 
-router.get('/admin/subjects', authenticate, requireAdmin, adminController.getSubjects);
-router.post('/admin/subjects', authenticate, requireAdmin, adminController.createSubject);
-router.put('/admin/subjects/:id', authenticate, requireAdmin, adminController.updateSubject);
+// Categories & Subjects — super_admin only
+router.get('/admin/categories', authenticate, requireSuperAdmin, adminController.getCategories);
+router.post('/admin/categories', authenticate, requireSuperAdmin, adminController.createCategory);
+router.put('/admin/categories/:id', authenticate, requireSuperAdmin, adminController.updateCategory);
 
-router.get('/admin/institutes', authenticate, requireAdmin, adminController.getInstitutes);
-router.post('/admin/institutes', authenticate, requireAdmin, adminController.createInstitute);
-router.put('/admin/institutes/:id', authenticate, requireAdmin, adminController.updateInstitute);
+router.get('/admin/subjects', authenticate, requireSuperAdmin, adminController.getSubjects);
+router.post('/admin/subjects', authenticate, requireSuperAdmin, adminController.createSubject);
+router.put('/admin/subjects/:id', authenticate, requireSuperAdmin, adminController.updateSubject);
 
-router.get('/admin/users', authenticate, requireAdmin, adminController.getUsers);
-router.put('/admin/users/:id', authenticate, requireAdmin, adminController.updateUser);
+// Institutes — super_admin only
+router.get('/admin/institutes', authenticate, requireSuperAdmin, adminController.getInstitutes);
+router.post('/admin/institutes', authenticate, requireSuperAdmin, adminController.createInstitute);
+router.put('/admin/institutes/:id', authenticate, requireSuperAdmin, adminController.updateInstitute);
 
-router.get('/admin/tests', authenticate, requireAdmin, adminController.getTests);
+// Users — any admin (institute_admin sees own institute only)
+router.get('/admin/users', authenticate, requireAnyAdmin, adminController.getUsers);
+router.post('/admin/users', authenticate, requireAnyAdmin, adminController.createUser);
+router.put('/admin/users/:id', authenticate, requireAnyAdmin, adminController.updateUser);
+
+// Tests — any admin (institute_admin sees own institute only)
+router.get('/admin/tests', authenticate, requireAnyAdmin, adminController.getTests);
 
 // Health check
 router.get('/health', (req, res) => {

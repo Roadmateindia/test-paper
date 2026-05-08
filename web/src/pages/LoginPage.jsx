@@ -47,7 +47,12 @@ export default function LoginPage() {
     try {
       const data = await login(mobile, otp);
       toast.success(data.isNewUser ? 'Welcome to TestPrep! 🎉' : 'Welcome back! 👋');
-      navigate(data.profileCompleted ? '/dashboard' : '/setup');
+      const role = data.user?.role || 'student';
+      if (role !== 'student') {
+        navigate('/admin');
+      } else {
+        navigate(data.profileCompleted ? '/dashboard' : '/setup');
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid OTP');
     } finally {
