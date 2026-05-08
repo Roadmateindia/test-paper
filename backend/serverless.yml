@@ -1,0 +1,43 @@
+service: test-paper-backend
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ap-south-1
+
+  timeout: 29
+  memorySize: 1024
+
+  environment:
+    NODE_ENV: production
+    TZ: Asia/Kolkata
+
+    DB_HOST: 82.112.235.7
+    DB_PORT: 3306
+    DB_USER: ravindra
+    DB_PASSWORD: Roadmate@2025
+    DB_NAME: ravindra
+
+functions:
+  api:
+    handler: src/server.handler
+
+    events:
+      - httpApi:
+          path: /
+          method: ANY
+
+      - httpApi:
+          path: /{proxy+}
+          method: ANY
+
+plugins:
+  - serverless-offline
+
+package:
+  exclude:
+    - .git/**
+    - logs/**
+    - uploads/**

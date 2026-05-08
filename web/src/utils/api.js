@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: 'https://c64zyg22uf.execute-api.ap-south-1.amazonaws.com/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
