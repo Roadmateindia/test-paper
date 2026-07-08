@@ -5,7 +5,7 @@ const getCategories = async (req, res, next) => {
   try {
     const { rows } = await db.query(`
       SELECT id, name, slug, description, icon_url, sort_order
-      FROM categories
+      FROM tp_categories
       WHERE is_active = 1
       ORDER BY sort_order ASC, name ASC
     `);
@@ -22,8 +22,8 @@ const getSubjects = async (req, res, next) => {
     const { rows } = await db.query(`
       SELECT s.id, s.name, s.slug,
              COUNT(q.id) as question_count
-      FROM subjects s
-      LEFT JOIN questions q ON q.subject_id = s.id AND q.is_active = 1
+      FROM tp_subjects s
+      LEFT JOIN tp_questions q ON q.subject_id = s.id AND q.is_active = 1
       WHERE s.category_id = ? AND s.is_active = 1
       GROUP BY s.id, s.name, s.slug
       ORDER BY s.name ASC
@@ -38,7 +38,7 @@ const getSubjects = async (req, res, next) => {
 const getInstitutes = async (req, res, next) => {
   try {
     const { search } = req.query;
-    let query = 'SELECT id, name, code, address FROM institutes WHERE is_active = 1';
+    let query = 'SELECT id, name, code, address FROM tp_institutes WHERE is_active = 1';
     const params = [];
     if (search) {
       query += ' AND (name LIKE ? OR code LIKE ?)';

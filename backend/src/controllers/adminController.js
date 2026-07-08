@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
+const notifService = require('../services/notificationService');
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
@@ -7,22 +8,22 @@ const getDashboardStats = async (req, res, next) => {
   try {
     const [users, questions, tests, categories] = await Promise.all([
       db.query('SELECT COUNT(*) as total, SUM(is_active) as active, SUM(profile_completed) as profiled FROM tp_users'),
-      db.query('SELECT COUNT(*) as total, SUM(is_active) as active FROM questions'),
+      db.query('SELECT COUNT(*) as total, SUM(is_active) as active FROM tp_questions'),
       db.query(`SELECT COUNT(*) as total,
                   SUM(status='completed') as completed,
                   SUM(status='active') as active_now,
                   SUM(status='expired') as expired
-                FROM tests`),
-      db.query('SELECT COUNT(*) as total FROM categories WHERE is_active=1'),
+                FROM tp_tests`),
+      db.query('SELECT COUNT(*) as total FROM tp_categories WHERE is_active=1'),
     ]);
 
     const { rows: recentTests } = await db.query(`
       SELECT t.id, t.title, t.status, t.created_at,
              u.name as user_name, u.mobile,
              r.score, r.correct, r.total_questions
-      FROM tests t
+      FROM tp_tests t
       JOIN tp_users u ON u.id = t.user_id
-      LEFT JOIN test_results r ON r.test_id = t.id
+      LEFT JOIN tp_test_results r ON r.test_id = t.id
       ORDER BY t.created_at DESC LIMIT 10
     `);
 
@@ -60,16 +61,16 @@ const getQuestions = async (req, res, next) => {
       SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
              q.correct_option, q.difficulty, q.explanation, q.is_active, q.source, q.created_at,
              c.name as category_name, s.name as subject_name
-      FROM questions q
-      LEFT JOIN categories c ON c.id = q.category_id
-      LEFT JOIN subjects s ON s.id = q.subject_id
+      FROM tp_questions q
+      LEFT JOIN tp_categories c ON c.id = q.category_id
+      LEFT JOIN tp_subjects s ON s.id = q.subject_id
       ${whereClause}
       ORDER BY q.created_at DESC
       LIMIT ? OFFSET ?
     `, [...params, parseInt(limit), offset]);
 
     const { rows: countRows } = await db.query(
-      `SELECT COUNT(*) as total FROM questions q ${whereClause}`, params
+      `SELECT COUNT(*) as total FROM tp_questions q ${whereClause}`, params
     );
 
     res.json({ success: true, questions, total: countRows[0].total, page: parseInt(page), limit: parseInt(limit) });
@@ -87,11 +88,11 @@ const createQuestion = async (req, res, next) => {
     }
     const id = uuidv4();
     await db.query(`
-      INSERT INTO questions (id, category_id, subject_id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty, source)
+      INSERT INTO tp_questions (id, category_id, subject_id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty, source)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [id, categoryId, subjectId || null, questionText, optionA, optionB, optionC, optionD, correctOption.toUpperCase(), explanation || null, difficulty || 'medium', source || null]);
 
-    const { rows } = await db.query('SELECT * FROM questions WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_questions WHERE id = ?', [id]);
     res.status(201).json({ success: true, question: rows[0] });
   } catch (err) { next(err); }
 };
@@ -102,7 +103,7 @@ const updateQuestion = async (req, res, next) => {
     const { categoryId, subjectId, questionText, optionA, optionB, optionC, optionD, correctOption, explanation, difficulty, source, isActive } = req.body;
 
     await db.query(`
-      UPDATE questions SET
+      UPDATE tp_questions SET
         category_id = COALESCE(?, category_id),
         subject_id = COALESCE(?, subject_id),
         question_text = COALESCE(?, question_text),
@@ -121,7 +122,7 @@ const updateQuestion = async (req, res, next) => {
         correctOption ? correctOption.toUpperCase() : null, explanation||null, difficulty||null, source||null,
         isActive !== undefined ? (isActive ? 1 : 0) : null, id]);
 
-    const { rows } = await db.query('SELECT * FROM questions WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_questions WHERE id = ?', [id]);
     if (!rows.length) return res.status(404).json({ success: false, message: 'Question not found' });
     res.json({ success: true, question: rows[0] });
   } catch (err) { next(err); }
@@ -130,7 +131,7 @@ const updateQuestion = async (req, res, next) => {
 const deleteQuestion = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await db.query('UPDATE questions SET is_active = 0 WHERE id = ?', [id]);
+    await db.query('UPDATE tp_questions SET is_active = 0 WHERE id = ?', [id]);
     res.json({ success: true, message: 'Question deactivated' });
   } catch (err) { next(err); }
 };
@@ -143,9 +144,9 @@ const getCategories = async (req, res, next) => {
       SELECT c.*,
              COUNT(DISTINCT s.id) as subject_count,
              COUNT(DISTINCT q.id) as question_count
-      FROM categories c
-      LEFT JOIN subjects s ON s.category_id = c.id AND s.is_active = 1
-      LEFT JOIN questions q ON q.category_id = c.id AND q.is_active = 1
+      FROM tp_categories c
+      LEFT JOIN tp_subjects s ON s.category_id = c.id AND s.is_active = 1
+      LEFT JOIN tp_questions q ON q.category_id = c.id AND q.is_active = 1
       GROUP BY c.id
       ORDER BY c.sort_order, c.name
     `);
@@ -159,10 +160,10 @@ const createCategory = async (req, res, next) => {
     if (!name || !slug) return res.status(400).json({ success: false, message: 'name and slug required' });
     const id = uuidv4();
     await db.query(
-      'INSERT INTO categories (id, name, slug, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO tp_categories (id, name, slug, description, sort_order) VALUES (?, ?, ?, ?, ?)',
       [id, name, slug, description || null, sortOrder || 0]
     );
-    const { rows } = await db.query('SELECT * FROM categories WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_categories WHERE id = ?', [id]);
     res.status(201).json({ success: true, category: rows[0] });
   } catch (err) { next(err); }
 };
@@ -172,7 +173,7 @@ const updateCategory = async (req, res, next) => {
     const { id } = req.params;
     const { name, slug, description, sortOrder, isActive } = req.body;
     await db.query(`
-      UPDATE categories SET
+      UPDATE tp_categories SET
         name = COALESCE(?, name),
         slug = COALESCE(?, slug),
         description = COALESCE(?, description),
@@ -181,7 +182,7 @@ const updateCategory = async (req, res, next) => {
       WHERE id = ?
     `, [name||null, slug||null, description||null, sortOrder !== undefined ? sortOrder : null,
         isActive !== undefined ? (isActive ? 1 : 0) : null, id]);
-    const { rows } = await db.query('SELECT * FROM categories WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_categories WHERE id = ?', [id]);
     res.json({ success: true, category: rows[0] });
   } catch (err) { next(err); }
 };
@@ -196,9 +197,9 @@ const getSubjects = async (req, res, next) => {
     const { rows } = await db.query(`
       SELECT s.*, c.name as category_name,
              COUNT(q.id) as question_count
-      FROM subjects s
-      LEFT JOIN categories c ON c.id = s.category_id
-      LEFT JOIN questions q ON q.subject_id = s.id AND q.is_active = 1
+      FROM tp_subjects s
+      LEFT JOIN tp_categories c ON c.id = s.category_id
+      LEFT JOIN tp_questions q ON q.subject_id = s.id AND q.is_active = 1
       ${where}
       GROUP BY s.id
       ORDER BY c.name, s.name
@@ -212,8 +213,8 @@ const createSubject = async (req, res, next) => {
     const { categoryId, name, slug } = req.body;
     if (!categoryId || !name || !slug) return res.status(400).json({ success: false, message: 'categoryId, name and slug required' });
     const id = uuidv4();
-    await db.query('INSERT INTO subjects (id, category_id, name, slug) VALUES (?, ?, ?, ?)', [id, categoryId, name, slug]);
-    const { rows } = await db.query('SELECT * FROM subjects WHERE id = ?', [id]);
+    await db.query('INSERT INTO tp_subjects (id, category_id, name, slug) VALUES (?, ?, ?, ?)', [id, categoryId, name, slug]);
+    const { rows } = await db.query('SELECT * FROM tp_subjects WHERE id = ?', [id]);
     res.status(201).json({ success: true, subject: rows[0] });
   } catch (err) { next(err); }
 };
@@ -223,13 +224,13 @@ const updateSubject = async (req, res, next) => {
     const { id } = req.params;
     const { name, slug, isActive } = req.body;
     await db.query(`
-      UPDATE subjects SET
+      UPDATE tp_subjects SET
         name = COALESCE(?, name),
         slug = COALESCE(?, slug),
         is_active = COALESCE(?, is_active)
       WHERE id = ?
     `, [name||null, slug||null, isActive !== undefined ? (isActive ? 1 : 0) : null, id]);
-    const { rows } = await db.query('SELECT * FROM subjects WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_subjects WHERE id = ?', [id]);
     res.json({ success: true, subject: rows[0] });
   } catch (err) { next(err); }
 };
@@ -240,7 +241,7 @@ const getInstitutes = async (req, res, next) => {
   try {
     const { rows } = await db.query(`
       SELECT i.*, COUNT(u.id) as user_count
-      FROM institutes i
+      FROM tp_institutes i
       LEFT JOIN tp_users u ON u.institute_id = i.id AND u.is_active = 1
       GROUP BY i.id
       ORDER BY i.name
@@ -255,10 +256,10 @@ const createInstitute = async (req, res, next) => {
     if (!name || !code) return res.status(400).json({ success: false, message: 'name and code required' });
     const id = uuidv4();
     await db.query(
-      'INSERT INTO institutes (id, name, code, address, contact_mobile, contact_email) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO tp_institutes (id, name, code, address, contact_mobile, contact_email) VALUES (?, ?, ?, ?, ?, ?)',
       [id, name, code, address || null, contactMobile || null, contactEmail || null]
     );
-    const { rows } = await db.query('SELECT * FROM institutes WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_institutes WHERE id = ?', [id]);
     res.status(201).json({ success: true, institute: rows[0] });
   } catch (err) { next(err); }
 };
@@ -268,7 +269,7 @@ const updateInstitute = async (req, res, next) => {
     const { id } = req.params;
     const { name, code, address, contactMobile, contactEmail, isActive } = req.body;
     await db.query(`
-      UPDATE institutes SET
+      UPDATE tp_institutes SET
         name = COALESCE(?, name),
         code = COALESCE(?, code),
         address = COALESCE(?, address),
@@ -279,7 +280,7 @@ const updateInstitute = async (req, res, next) => {
       WHERE id = ?
     `, [name||null, code||null, address||null, contactMobile||null, contactEmail||null,
         isActive !== undefined ? (isActive ? 1 : 0) : null, id]);
-    const { rows } = await db.query('SELECT * FROM institutes WHERE id = ?', [id]);
+    const { rows } = await db.query('SELECT * FROM tp_institutes WHERE id = ?', [id]);
     res.json({ success: true, institute: rows[0] });
   } catch (err) { next(err); }
 };
@@ -306,9 +307,9 @@ const getUsers = async (req, res, next) => {
              COUNT(DISTINCT t.id) as total_tests,
              COUNT(DISTINCT CASE WHEN t.status='completed' THEN t.id END) as completed_tests
       FROM tp_users u
-      LEFT JOIN categories c ON c.id = u.category_id
-      LEFT JOIN institutes i ON i.id = u.institute_id
-      LEFT JOIN tests t ON t.user_id = u.id
+      LEFT JOIN tp_categories c ON c.id = u.category_id
+      LEFT JOIN tp_institutes i ON i.id = u.institute_id
+      LEFT JOIN tp_tests t ON t.user_id = u.id
       ${whereClause}
       GROUP BY u.id
       ORDER BY u.created_at DESC
@@ -354,20 +355,48 @@ const getTests = async (req, res, next) => {
              u.name as user_name, u.mobile,
              c.name as category_name,
              r.score, r.correct, r.incorrect, r.skipped, r.time_taken_seconds
-      FROM tests t
+      FROM tp_tests t
       JOIN tp_users u ON u.id = t.user_id
-      LEFT JOIN categories c ON c.id = t.category_id
-      LEFT JOIN test_results r ON r.test_id = t.id
+      LEFT JOIN tp_categories c ON c.id = t.category_id
+      LEFT JOIN tp_test_results r ON r.test_id = t.id
       ${whereClause}
       ORDER BY t.created_at DESC
       LIMIT ? OFFSET ?
     `, [...params, parseInt(limit), offset]);
 
     const { rows: countRows } = await db.query(
-      `SELECT COUNT(*) as total FROM tests t ${whereClause}`, params
+      `SELECT COUNT(*) as total FROM tp_tests t ${whereClause}`, params
     );
 
     res.json({ success: true, tests, total: countRows[0].total, page: parseInt(page), limit: parseInt(limit) });
+  } catch (err) { next(err); }
+};
+
+// ── Notifications ────────────────────────────────────────────────────────────
+
+const broadcastNotification = async (req, res, next) => {
+  try {
+    const { title, body, type = 'broadcast' } = req.body;
+    if (!title?.trim() || !body?.trim()) {
+      return res.status(400).json({ success: false, message: 'title and body are required' });
+    }
+    const { rows: users } = await db.query('SELECT id FROM tp_users WHERE is_active = 1');
+    await Promise.all(users.map(u => notifService.create(u.id, type, title.trim(), body.trim(), {})));
+    res.json({ success: true, count: users.length, message: `Broadcast sent to ${users.length} users` });
+  } catch (err) { next(err); }
+};
+
+const getRecentBroadcasts = async (req, res, next) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT title, body, type, created_at
+      FROM tp_notifications
+      WHERE type = 'broadcast'
+      GROUP BY title, body, type, created_at
+      ORDER BY created_at DESC
+      LIMIT 20
+    `);
+    res.json({ success: true, broadcasts: rows });
   } catch (err) { next(err); }
 };
 
@@ -379,4 +408,5 @@ module.exports = {
   getInstitutes, createInstitute, updateInstitute,
   getUsers, updateUser,
   getTests,
+  broadcastNotification, getRecentBroadcasts,
 };

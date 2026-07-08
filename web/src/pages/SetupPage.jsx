@@ -13,6 +13,7 @@ export default function SetupPage() {
   const [selectedInstitute, setSelectedInstitute] = useState(null);
   const [instituteSearch, setInstituteSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
   const { updateProfile, user } = useAuthStore();
   const navigate = useNavigate();
 
@@ -39,6 +40,7 @@ export default function SetupPage() {
         name: name.trim(),
         categoryId: selectedCategory.id,
         instituteId: selectedInstitute?.id || null,
+        referralCode: referralCode.trim() || undefined,
       });
       toast.success("Profile saved! Let's go! 🚀");
       navigate('/dashboard');
@@ -121,6 +123,18 @@ export default function SetupPage() {
             <div style={styles.step}>
               <h2 style={styles.stepTitle}>Your institute/library</h2>
               <p style={{ color: '#8888AA', fontSize: 14 }}>Optional — helps track your batch performance</p>
+              {/* Referral code field */}
+              <div style={{ marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: '#8888AA', marginBottom: 6 }}>Got a referral code? Enter it below (optional)</div>
+                <input
+                  className="input-field"
+                  placeholder="e.g. TK8X2A"
+                  value={referralCode}
+                  onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                  maxLength={10}
+                  style={{ fontFamily: 'monospace', letterSpacing: 2 }}
+                />
+              </div>
               <input
                 className="input-field"
                 placeholder="Search by institute name or code..."

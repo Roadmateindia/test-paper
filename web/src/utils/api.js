@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -99,5 +99,122 @@ export const adminGetUsers = (params) => api.get('/admin/users', { params });
 export const adminUpdateUser = (id, data) => api.put(`/admin/users/${id}`, data);
 
 export const adminGetTests = (params) => api.get('/admin/tests', { params });
+
+// Groups
+export const getGroups = () => api.get('/groups');
+export const createGroup = (name, description) => api.post('/groups', { name, description });
+export const joinGroup = (invite_code) => api.post('/groups/join', { invite_code });
+export const getGroupDetails = (groupId) => api.get(`/groups/${groupId}`);
+
+// Study Logs
+export const createStudyLog = (data) => api.post('/study-logs', data);
+export const getStudyLogs = (params) => api.get('/study-logs', { params });
+export const getStudyLogById = (id) => api.get(`/study-logs/${id}`);
+
+// Peer Papers
+export const createPeerPaper = (data) => api.post('/papers', data);
+export const getAssignedPapers = () => api.get('/papers/assigned');
+export const getCreatedPapers = () => api.get('/papers/created');
+export const getPaperById = (paperId) => api.get(`/papers/${paperId}`);
+export const startPaperAttempt = (assignmentId) => api.post(`/papers/assignments/${assignmentId}/start`);
+export const submitPaperAttempt = (attemptId, answers) => api.post(`/papers/attempts/${attemptId}/submit`, { answers });
+export const getPaperAttemptResult = (attemptId) => api.get(`/papers/attempts/${attemptId}/result`);
+
+// Revision
+export const getRevisions = () => api.get('/revision');
+export const getCompletedRevisions = () => api.get('/revision/completed');
+export const markRevisionComplete = (revisionId) => api.post(`/revision/${revisionId}/complete`);
+export const triggerRevisionCheck = () => api.post('/revision/trigger');
+export const getRevisionConfig = () => api.get('/revision/config');
+
+// Notifications
+export const getNotifications = () => api.get('/notifications');
+export const markAllNotificationsRead = () => api.post('/notifications/read-all');
+export const getGamificationStats = () => api.get('/notifications/gamification');
+
+// Groups (update)
+export const updateGroup = (groupId, data) => api.put(`/groups/${groupId}`, data);
+
+// Chat
+export const getGroupMessages = (groupId, afterId = 0) => api.get(`/chat/group/${groupId}`, { params: { after: afterId } });
+export const sendGroupMessage = (groupId, message) => api.post(`/chat/group/${groupId}`, { message });
+export const getDirectMessages = (userId, afterId = 0) => api.get(`/chat/dm/${userId}`, { params: { after: afterId } });
+export const sendDirectMessage = (userId, message) => api.post(`/chat/dm/${userId}`, { message });
+
+// Disputes
+export const raiseDispute = (questionId, data) => api.post(`/disputes/questions/${questionId}`, data);
+export const getPaperDisputes = (paperId) => api.get(`/disputes/papers/${paperId}`);
+export const resolveDispute = (disputeId, status) => api.put(`/disputes/${disputeId}`, { status });
+
+// Notes
+export const getGroupNotes = (groupId) => api.get(`/notes/groups/${groupId}`);
+export const createGroupNote = (groupId, data) => api.post(`/notes/groups/${groupId}`, data);
+
+// User Requests
+export const adminGetRequests = (params) => api.get('/requests', { params });
+export const adminUpdateRequest = (id, data) => api.put(`/requests/${id}`, data);
+
+// Admin Notifications
+export const broadcastNotification = (data) => api.post('/admin/notify/broadcast', data);
+export const getAdminBroadcasts = () => api.get('/admin/notify/broadcasts');
+
+// Bulk Upload (admin)
+export const adminDownloadBulkTemplate = async () => {
+  const res = await api.get('/admin/questions/bulk-template', { responseType: 'blob' });
+  const url = URL.createObjectURL(res.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', 'question_template.csv');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+export const adminBulkUpload = (formData) => api.post('/admin/questions/bulk-upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+export const adminGetBulkUploads = () => api.get('/admin/bulk-uploads');
+export const adminGetBulkUploadById = (id) => api.get(`/admin/bulk-uploads/${id}`);
+export const adminApproveBulkUpload = (id, category_id, subject_id) => api.post(`/admin/bulk-uploads/${id}/approve`, { category_id, subject_id });
+export const adminRejectBulkUpload = (id, reason) => api.post(`/admin/bulk-uploads/${id}/reject`, { reason });
+
+// Subscription
+export const getSubscriptionStatus = () => api.get('/subscription');
+export const activateSubscription = (code) => api.post('/subscription/activate', { code });
+export const payWithWallet = () => api.post('/subscription/pay-with-wallet');
+export const adminGetPromoCodes = () => api.get('/subscription/admin/promo-codes');
+export const adminCreatePromoCode = (data) => api.post('/subscription/admin/promo-codes', data);
+export const adminDeactivatePromoCode = (id) => api.delete(`/subscription/admin/promo-codes/${id}`);
+export const adminGetSubscriptions = () => api.get('/subscription/admin/list');
+
+// Marketplace
+export const getMarketPapers = (params) => api.get('/market/papers', { params });
+export const getMyMarketPapers = () => api.get('/market/papers/mine');
+export const getPurchasedPapers = () => api.get('/market/papers/purchased');
+export const getMarketPaperById = (id) => api.get(`/market/papers/${id}`);
+export const createMarketPaper = (data) => api.post('/market/papers', data);
+export const updateMarketPaper = (id, data) => api.put(`/market/papers/${id}`, data);
+export const addMarketQuestion = (id, data) => api.post(`/market/papers/${id}/questions`, data);
+export const deleteMarketQuestion = (paperId, qid) => api.delete(`/market/papers/${paperId}/questions/${qid}`);
+export const publishMarketPaper = (id) => api.post(`/market/papers/${id}/publish`);
+export const buyMarketPaper = (id) => api.post(`/market/papers/${id}/buy`);
+export const getMarketPaperForSolve = (id) => api.get(`/market/papers/${id}/solve`);
+export const getMarketPaperForReview = (id) => api.get(`/market/papers/${id}/review`);
+export const submitMarketPaperAttempt = (id, answers) => api.post(`/market/papers/${id}/submit`, { answers });
+export const adminGetMarketPapers = (params) => api.get('/market/admin/papers', { params });
+export const adminGetMarketPaperQuestions = (id) => api.get(`/market/admin/papers/${id}/questions`);
+export const adminApproveMarketPaper = (id) => api.post(`/market/admin/papers/${id}/approve`);
+export const adminRejectMarketPaper = (id, note) => api.post(`/market/admin/papers/${id}/reject`, { note });
+
+// Referrals
+export const getReferralStats = () => api.get('/referrals');
+export const getLiveUsers = () => api.get('/referrals/live');
+export const adminGetReferralStats = () => api.get('/referrals/admin/stats');
+
+// Wallet
+export const getWallet = () => api.get('/wallet');
+export const requestWithdrawal = (amount, upi_id) => api.post('/wallet/withdraw', { amount, upi_id });
+export const adminGetWithdrawals = (status) => api.get('/wallet/admin/withdrawals', { params: { status } });
+export const adminProcessWithdrawal = (id, approved, note) => api.post(`/wallet/admin/withdrawals/${id}/process`, { approved, note });
+export const adminCreditUserWallet = (userId, amount, description) => api.post('/wallet/admin/credit', { userId, amount, description });
+export const adminGetUserWallet = (userId) => api.get(`/wallet/admin/user/${userId}`);
 
 export default api;

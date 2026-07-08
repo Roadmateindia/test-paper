@@ -10,11 +10,15 @@ const useAuthStore = create((set, get) => ({
   initialize: async () => {
     const token = await SecureStore.getItemAsync('accessToken');
     if (token) {
-      set({ isAuthenticated: true });
       try {
         const { data } = await api.getProfile();
-        set({ user: data.user });
-      } catch {}
+        set({ user: data.user, isAuthenticated: true });
+      } catch {
+        // Token invalid or expired — clear it so Login screen shows
+        await SecureStore.deleteItemAsync('accessToken');
+        await SecureStore.deleteItemAsync('refreshToken');
+        set({ user: null, isAuthenticated: false });
+      }
     }
   },
 
@@ -24,7 +28,14 @@ const useAuthStore = create((set, get) => ({
       const { data } = await api.verifyOTP(mobile, otp);
       await SecureStore.setItemAsync('accessToken', data.tokens.accessToken);
       await SecureStore.setItemAsync('refreshToken', data.tokens.refreshToken);
-      set({ user: data.user, isAuthenticated: true, isLoading: false });
+      // Fetch full profile so user has nested category/institute objects
+      // Fall back to OTP response user if the profile call fails
+      let user = data.user;
+      try {
+        const profileRes = await api.getProfile();
+        user = profileRes.data.user;
+      } catch {}
+      set({ user, isAuthenticated: true, isLoading: false });
       return data;
     } catch (err) {
       set({ isLoading: false });
@@ -42,7 +53,13 @@ const useAuthStore = create((set, get) => ({
 
   updateProfile: async (profileData) => {
     const { data } = await api.updateProfile(profileData);
-    set({ user: { ...get().user, ...data.user, profileCompleted: data.user.profileCompleted } });
+    // Re-fetch full profile to get nested category/institute; keep existing user if it fails
+    try {
+      const profileRes = await api.getProfile();
+      set({ user: { ...profileRes.data.user, profileCompleted: true } });
+    } catch {
+      set({ user: { ...get().user, ...data.user, profileCompleted: true } });
+    }
     return data;
   },
 }));

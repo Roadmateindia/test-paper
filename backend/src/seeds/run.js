@@ -63,7 +63,7 @@ async function runSeeds() {
     console.log('🌱 Seeding institutes...');
     for (const inst of institutes) {
       await conn.execute(
-        'INSERT IGNORE INTO institutes (id, name, code, address, contact_mobile) VALUES (?, ?, ?, ?, ?)',
+        'INSERT IGNORE INTO tp_institutes (id, name, code, address, contact_mobile) VALUES (?, ?, ?, ?, ?)',
         [inst.id, inst.name, inst.code, inst.address, inst.contact_mobile]
       );
     }
@@ -72,7 +72,7 @@ async function runSeeds() {
     for (let i = 0; i < categories.length; i++) {
       const cat = categories[i];
       await conn.execute(
-        'INSERT IGNORE INTO categories (id, name, slug, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+        'INSERT IGNORE INTO tp_categories (id, name, slug, description, sort_order) VALUES (?, ?, ?, ?, ?)',
         [cat.id, cat.name, cat.slug, cat.description, i + 1]
       );
     }
@@ -84,13 +84,13 @@ async function runSeeds() {
         const slug = name.toLowerCase().replace(/\s+/g, '-');
         const subId = uuidv4();
         await conn.execute(
-          'INSERT IGNORE INTO subjects (id, category_id, name, slug) VALUES (?, ?, ?, ?)',
+          'INSERT IGNORE INTO tp_subjects (id, category_id, name, slug) VALUES (?, ?, ?, ?)',
           [subId, cat.id, name, slug]
         );
         const questions = sampleQuestions(cat.id, subId);
         for (const q of questions) {
           await conn.execute(
-            `INSERT IGNORE INTO questions
+            `INSERT IGNORE INTO tp_questions
              (id, category_id, subject_id, question_text, option_a, option_b, option_c, option_d,
               correct_option, difficulty, explanation, tags)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

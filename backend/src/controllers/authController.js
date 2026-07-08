@@ -59,6 +59,12 @@ const verifyOTPAndLogin = async (req, res, next) => {
     const { accessToken, refreshToken } = generateTokens(user.id);
     logger.info(`User ${user.id} logged in`);
 
+    const { rows: subRows } = await db.query(
+      `SELECT status FROM tp_subscriptions WHERE user_id = ? LIMIT 1`,
+      [user.id]
+    );
+    const hasSubscription = !!user.is_admin || (subRows[0]?.status === 'active');
+
     res.json({
       success: true,
       message: isNewUser ? 'Account created successfully' : 'Login successful',
@@ -73,6 +79,7 @@ const verifyOTPAndLogin = async (req, res, next) => {
         instituteId: user.institute_id,
         profileCompleted: !!user.profile_completed,
         isAdmin: !!user.is_admin,
+        hasSubscription,
       },
     });
   } catch (err) {

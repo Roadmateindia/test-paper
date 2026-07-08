@@ -19,7 +19,7 @@ async function runMigrations() {
 
   // Create migrations tracking table
   await baseConn.query(`
-    CREATE TABLE IF NOT EXISTS migrations (
+    CREATE TABLE IF NOT EXISTS tp_migrations (
       id INT AUTO_INCREMENT PRIMARY KEY,
       filename VARCHAR(255) UNIQUE NOT NULL,
       ran_at DATETIME DEFAULT NOW()
@@ -32,7 +32,7 @@ async function runMigrations() {
     .sort();
 
   for (const file of files) {
-    const [rows] = await baseConn.query('SELECT id FROM migrations WHERE filename = ?', [file]);
+    const [rows] = await baseConn.query('SELECT id FROM tp_migrations WHERE filename = ?', [file]);
     if (rows.length > 0) {
       console.log(`⏭️  Skipping ${file} (already ran)`);
       continue;
@@ -44,7 +44,7 @@ async function runMigrations() {
     for (const stmt of statements) {
       await baseConn.query(stmt);
     }
-    await baseConn.query('INSERT INTO migrations (filename) VALUES (?)', [file]);
+    await baseConn.query('INSERT INTO tp_migrations (filename) VALUES (?)', [file]);
     console.log(`✅ Completed: ${file}`);
   }
 

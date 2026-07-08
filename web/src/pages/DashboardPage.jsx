@@ -61,7 +61,7 @@ export default function DashboardPage() {
 
         {/* Stats */}
         {stats && (
-          <div style={styles.statsGrid}>
+          <div style={styles.statsGrid} className="grid-4col-r">
             {[
               { label: 'Tests Taken', value: stats.completed_tests || 0, emoji: '📝' },
               { label: 'Avg Score', value: `${parseFloat(stats.avg_score || 0).toFixed(1)}%`, emoji: '📊' },
@@ -78,7 +78,7 @@ export default function DashboardPage() {
         )}
 
         {/* Start Test CTA */}
-        <div style={styles.ctaCard}>
+        <div style={styles.ctaCard} className="flex-col-mobile">
           <div>
             <h2 style={styles.ctaTitle}>Ready to practice?</h2>
             <p style={styles.ctaSub}>Start a new test with fresh questions</p>
@@ -86,6 +86,31 @@ export default function DashboardPage() {
           <button className="btn btn-primary btn-lg" onClick={() => setShowModal(true)}>
             Start Test →
           </button>
+        </div>
+
+        {/* Marketplace + Wallet */}
+        <div style={styles.quickGrid} className="grid-3col-r">
+          <div className="card" style={styles.quickCard} onClick={() => navigate('/market')}>
+            <span style={styles.quickIcon}>🛒</span>
+            <div>
+              <div style={styles.quickTitle}>Marketplace</div>
+              <div style={styles.quickSub}>Browse & buy question papers</div>
+            </div>
+          </div>
+          <div className="card" style={styles.quickCard} onClick={() => navigate('/market/create')}>
+            <span style={styles.quickIcon}>📝</span>
+            <div>
+              <div style={styles.quickTitle}>Create Paper</div>
+              <div style={styles.quickSub}>Submit a paper & earn 70%</div>
+            </div>
+          </div>
+          <div className="card" style={styles.quickCard} onClick={() => navigate('/wallet')}>
+            <span style={styles.quickIcon}>💰</span>
+            <div>
+              <div style={styles.quickTitle}>My Wallet</div>
+              <div style={styles.quickSub}>Earnings from paper sales</div>
+            </div>
+          </div>
         </div>
 
         {/* Recent Tests */}
@@ -97,7 +122,7 @@ export default function DashboardPage() {
             </div>
             <div style={styles.testList}>
               {(stats.recentTests || []).map(test => (
-                <div key={test.id} className="card" style={styles.testCard}>
+                <div key={test.id} className="card test-card-r" style={styles.testCard}>
                   <div>
                     <div style={styles.testTitle}>{test.title}</div>
                     <div style={styles.testMeta}>
@@ -198,7 +223,7 @@ export default function DashboardPage() {
 
 const styles = {
   page: { minHeight: '100vh', background: 'var(--bg)' },
-  container: { maxWidth: 800, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 28 },
+  container: { maxWidth: 800, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 28, boxSizing: 'border-box', width: '100%' },
   welcome: {},
   welcomeTitle: { fontFamily: 'Sora', fontSize: 30, fontWeight: 800 },
   welcomeSub: { color: '#8888AA', marginTop: 4 },
@@ -224,4 +249,9 @@ const styles = {
   chips: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   chip: { padding: '8px 16px', background: '#1C1C2E', border: '2px solid #2A2A3E', borderRadius: 100, cursor: 'pointer', fontSize: 14, fontWeight: 600, transition: 'all 0.2s' },
   chipActive: { borderColor: '#6C47FF', background: 'rgba(108,71,255,0.2)', color: '#8B6FFF' },
+  quickGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 },
+  quickCard: { display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px', cursor: 'pointer', transition: 'transform 0.15s', userSelect: 'none' },
+  quickIcon: { fontSize: 28, flexShrink: 0 },
+  quickTitle: { fontWeight: 700, fontSize: 15 },
+  quickSub: { fontSize: 12, color: '#8888AA', marginTop: 2 },
 };

@@ -1,0 +1,96 @@
+service: testprep-backend
+frameworkVersion: '3'
+
+# Automatically loads variables from your .env file during `serverless deploy`
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ap-south-1
+  memorySize: 512
+  timeout: 29  # API Gateway HTTP API max is 29s
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - sns:Publish
+          Resource: '*'
+
+  environment:
+    NODE_ENV: production
+    # Database
+    DB_HOST: ${env:DB_HOST}
+    DB_PORT: ${env:DB_PORT, '3306'}
+    DB_NAME: ${env:DB_NAME}
+    DB_USER: ${env:DB_USER}
+    DB_PASSWORD: ${env:DB_PASSWORD}
+    DB_CONNECTION_LIMIT: ${env:DB_CONNECTION_LIMIT, '5'}
+    # JWT
+    JWT_SECRET: ${env:JWT_SECRET}
+    JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN, '7d'}
+    JWT_REFRESH_SECRET: ${env:JWT_REFRESH_SECRET}
+    JWT_REFRESH_EXPIRES_IN: ${env:JWT_REFRESH_EXPIRES_IN, '30d'}
+    # OTP
+    OTP_EXPIRY_MINUTES: ${env:OTP_EXPIRY_MINUTES, '10'}
+    OTP_LENGTH: ${env:OTP_LENGTH, '6'}
+    # MSG91 WhatsApp OTP
+    MSG91_AUTH_KEY: ${env:MSG91_AUTH_KEY, ''}
+    MSG91_TEMPLATE_ID: ${env:MSG91_TEMPLATE_ID, ''}
+    # 2Factor.in — get API key from 2factor.in/dashboard
+    TWOFACTOR_API_KEY: ${env:TWOFACTOR_API_KEY, ''}
+    # CORS — set to your actual frontend domains in production
+    WEB_URL: ${env:WEB_URL, ''}
+    MOBILE_URL: ${env:MOBILE_URL, ''}
+    # Rate limiting
+    RATE_LIMIT_WINDOW_MS: ${env:RATE_LIMIT_WINDOW_MS, '900000'}
+    RATE_LIMIT_MAX: ${env:RATE_LIMIT_MAX, '200'}
+    # Revision test mode: set to minutes-per-day (0 = real schedule)
+    REVISION_DELAY_MINUTES: ${env:REVISION_DELAY_MINUTES, '0'}
+
+  # ── VPC (uncomment if your RDS instance is in a private subnet) ────────────
+  # vpc:
+  #   securityGroupIds:
+  #     - sg-xxxxxxxxxxxxxxxxx   # security group that allows outbound to RDS
+  #   subnetIds:
+  #     - subnet-xxxxxxxxxxxxxxxxx   # private subnet A
+  #     - subnet-xxxxxxxxxxxxxxxxx   # private subnet B
+  # ──────────────────────────────────────────────────────────────────────────
+
+functions:
+  api:
+    handler: src/lambda.handler
+    description: TestPrep Platform API
+    events:
+      # Catch-all for every path and method
+      - httpApi:
+          path: /{proxy+}
+          method: ANY
+      # Root path (API Gateway doesn't match /{proxy+} for /)
+      - httpApi:
+          path: /
+          method: ANY
+
+  cron:
+    handler: src/cron.handler
+    description: Daily revision reminder scheduler
+    timeout: 60
+    events:
+      - schedule: cron(30 1 * * ? *)  # 1:30 AM UTC = 7:00 AM IST daily
+
+plugins:
+  - serverless-offline  # local dev: `npx serverless offline`
+
+package:
+  patterns:
+    - '!.git/**'
+    - '!.env*'
+    - '!node_modules/nodemon/**'
+    - '!node_modules/.cache/**'
+    - '!**/*.test.js'
+    - '!**/.DS_Store'
+    - '!src/migrations/**'
+    - '!src/seeds/**'

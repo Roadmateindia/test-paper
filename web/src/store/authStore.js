@@ -25,7 +25,7 @@ const useAuthStore = create(
         try {
           const { data } = await api.verifyOTP(mobile, otp);
           get().setTokens(data.tokens);
-          set({ user: data.user, isLoading: false, isAdmin: !!data.user?.isAdmin });
+          set({ user: data.user, isLoading: false, isAdmin: !!data.user?.isAdmin, hasSubscription: !!data.user?.hasSubscription });
           return data;
         } catch (err) {
           set({ isLoading: false });
@@ -43,7 +43,7 @@ const useAuthStore = create(
       fetchProfile: async () => {
         try {
           const { data } = await api.getProfile();
-          set({ user: data.user, isAdmin: !!data.user?.isAdmin });
+          set({ user: data.user, isAdmin: !!data.user?.isAdmin, hasSubscription: !!data.user?.hasSubscription });
           return data.user;
         } catch (err) {
           if (err.response?.status === 401) {
@@ -63,7 +63,7 @@ const useAuthStore = create(
     }),
     {
       name: 'auth-store',
-      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated, isAdmin: state.isAdmin }),
+      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated, isAdmin: state.isAdmin, hasSubscription: state.hasSubscription }),
     }
   )
 );

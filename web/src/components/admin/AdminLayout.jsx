@@ -5,10 +5,17 @@ import useAuthStore from '../../store/authStore';
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: '📊', end: true },
   { to: '/admin/questions', label: 'Questions', icon: '❓' },
+  { to: '/admin/bulk-upload', label: 'Bulk Upload', icon: '📥' },
   { to: '/admin/categories', label: 'Categories & Subjects', icon: '📚' },
   { to: '/admin/institutes', label: 'Institutes', icon: '🏫' },
   { to: '/admin/users', label: 'Users', icon: '👥' },
   { to: '/admin/tests', label: 'Test History', icon: '📝' },
+  { to: '/admin/requests', label: 'User Requests', icon: '📬' },
+  { to: '/admin/notifications', label: 'Notifications', icon: '📢' },
+  { to: '/admin/promo-codes', label: 'Promo Codes', icon: '🎟️' },
+  { to: '/admin/withdrawals', label: 'Withdrawals', icon: '💸' },
+  { to: '/admin/market-papers', label: 'Market Papers', icon: '🛒' },
+  { to: '/admin/referrals', label: 'Referrals & Live', icon: '🎁' },
 ];
 
 export default function AdminLayout() {

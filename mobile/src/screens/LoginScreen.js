@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
@@ -16,6 +16,7 @@ export default function LoginScreen({ navigation }) {
   const [countdown, setCountdown] = useState(0);
   const { login } = useAuthStore();
   const otpRef = useRef();
+
 
   const startCountdown = () => {
     setCountdown(60);

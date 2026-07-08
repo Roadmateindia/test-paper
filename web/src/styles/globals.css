@@ -122,6 +122,7 @@ input, select, textarea {
 .badge-success { background: rgba(34, 197, 94, 0.2); color: var(--success); }
 .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
 .badge-warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+.badge-muted { background: rgba(136, 136, 170, 0.15); color: var(--text-muted); }
 
 .loader {
   width: 40px;
@@ -149,3 +150,312 @@ input, select, textarea {
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* === RESPONSIVE UTILITIES === */
+
+/* Show/hide by breakpoint */
+.desktop-only { display: flex !important; }
+.mobile-only { display: none !important; }
+
+@media (max-width: 768px) {
+  .desktop-only { display: none !important; }
+  .mobile-only { display: flex !important; }
+}
+
+/* Grid utilities */
+@media (max-width: 640px) {
+  /* 2-column grid collapses to 1 */
+  .grid-2col-r {
+    grid-template-columns: 1fr !important;
+  }
+  /* 3-column grid collapses to 1 */
+  .grid-3col-r {
+    grid-template-columns: 1fr !important;
+  }
+  /* 4-column stats grid collapses to 2 */
+  .grid-4col-r {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  /* Flex row stacks to column */
+  .flex-col-mobile {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+  /* Header flex (title + action buttons) */
+  .header-row-r {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  /* Tighter page padding on mobile */
+  .container-r {
+    padding: 16px 12px !important;
+  }
+  /* Modal padding */
+  .overlay-r {
+    padding: 16px !important;
+    align-items: flex-end !important;
+  }
+  /* Paper/revision card stacks on mobile */
+  .paper-card-r {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  /* Test card stacks on mobile */
+  .test-card-r {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+  /* Revision card stacks on mobile */
+  .rev-card-r {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .rev-card-r > [style*="marginRight"] {
+    margin-right: 0 !important;
+  }
+  /* Hide arrows in info grid on mobile */
+  .info-arrow-r {
+    display: none !important;
+  }
+  /* Test banner wraps on mobile */
+  .test-banner-r {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+
+/* Mobile nav menu */
+.nav-mobile-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.nav-mobile-menu .btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.nav-mobile-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 0;
+}
+
+/* ─── Test Page Layout ─────────────────────────────────────────────────────── */
+.test-page {
+  height: 100vh;  /* fallback for browsers without dvh support */
+  height: 100dvh; /* dynamic viewport — accounts for mobile browser chrome */
+  background: var(--bg); display: flex; flex-direction: column; overflow: hidden;
+  overscroll-behavior: none; /* prevent iOS bounce on the outer page */
+}
+
+.test-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; background: var(--bg-card);
+  border-bottom: 1px solid var(--border); gap: 12px; flex-shrink: 0;
+}
+.test-header-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.test-header-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.test-header-sub  { color: var(--text-muted); font-size: 12px; }
+
+/* Body: row layout (sidebar + main) */
+.test-body { display: flex; flex: 1; min-height: 0; }
+
+/* Desktop sidebar — hidden on anything below 1024px (catches phones in landscape too) */
+.test-navigator {
+  width: 220px; flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto;
+}
+
+/* Main column: strip (mobile) + scrollable question + always-visible nav bar */
+.test-main {
+  flex: 1; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* Mobile question strip — horizontal scroll, hidden on desktop */
+.test-q-strip {
+  display: none;
+  overflow-x: auto; padding: 10px 14px; gap: 6px;
+  border-bottom: 1px solid var(--border); background: var(--bg-card);
+  flex-shrink: 0; flex-wrap: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.test-q-strip::-webkit-scrollbar { display: none; }
+
+.test-question-area {
+  flex: 1; min-height: 0;
+  padding: 32px; display: flex; flex-direction: column; gap: 24px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Always-visible nav bar at bottom */
+.test-nav-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; gap: 10px;
+  border-top: 1px solid var(--border); background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.test-question-text { font-size: 18px; line-height: 1.7; font-weight: 500; word-break: break-word; overflow-wrap: break-word; }
+
+/* ── Mobile: hide sidebar, show strip (breakpoint covers phones in landscape) ── */
+@media (max-width: 1024px) {
+  .test-navigator { display: none; }
+  .test-q-strip { display: flex; }
+}
+
+@media (max-width: 768px) {
+  .test-header { padding: 10px 14px; gap: 8px; }
+  .test-header-title { font-size: 13px; }
+  .test-question-area { padding: 16px; gap: 14px; }
+  .test-nav-bar { padding: 10px 14px; }
+  .test-option { padding: 12px 14px !important; gap: 10px !important; align-items: flex-start !important; }
+  .test-question-text { font-size: 16px !important; line-height: 1.65 !important; }
+  .test-option-label { width: 30px !important; height: 30px !important; font-size: 13px !important; margin-top: 1px; flex-shrink: 0 !important; }
+}
+
+@media (max-width: 480px) {
+  .test-header { padding: 8px 12px; gap: 8px; }
+  .test-header-title { font-size: 12px; }
+  .test-header-sub { display: none; }
+  .test-nav-bar { padding: 10px 12px; }
+  .test-question-area { padding: 14px 12px; gap: 12px; }
+  .test-question-text { font-size: 15px !important; }
+  .test-option { padding: 11px 12px !important; gap: 8px !important; }
+  .test-option-label { width: 28px !important; height: 28px !important; font-size: 12px !important; }
+}
+
+/* ─── Peer Paper Solve Page ──────────────────────────────────────────────────── */
+.ps-page { min-height: 100vh; background: var(--bg); }
+.ps-container { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+.ps-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; gap: 16px; }
+.ps-header-left { flex: 1; min-width: 0; }
+.ps-title { font-weight: 800; font-size: 22px; word-break: break-word; overflow-wrap: break-word; font-family: 'Sora', sans-serif; }
+.ps-meta { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+.ps-timer { font-family: monospace; font-size: 28px; font-weight: 800; color: #6C47FF; background: var(--bg-card); padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border); flex-shrink: 0; }
+.ps-timer-red { color: #FF4D4F; border-color: #FF4D4F44; background: #FF4D4F11; }
+
+.ps-progress { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.ps-dot { width: 36px; height: 36px; border-radius: 9px; border: 1px solid; font-size: 12px; font-weight: 700; cursor: pointer; color: inherit; background: var(--bg-card); transition: all 0.15s; }
+.ps-dot:hover { border-color: #6C47FF88; }
+
+.ps-q-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 32px; margin-bottom: 24px; }
+.ps-q-num { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+.ps-q-text { font-size: 19px; font-weight: 600; line-height: 1.7; margin-bottom: 28px; word-break: break-word; overflow-wrap: break-word; }
+
+.ps-options { display: flex; flex-direction: column; gap: 12px; }
+.ps-opt { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 14px; cursor: pointer; text-align: left; color: inherit; width: 100%; transition: all 0.15s; }
+.ps-opt:hover { border-color: #6C47FF88; background: #6C47FF08; }
+.ps-opt-selected { border-color: #6C47FF !important; background: #6C47FF18 !important; }
+.ps-opt-label { width: 32px; height: 32px; border-radius: 9px; background: #6C47FF33; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.ps-opt-selected .ps-opt-label { background: #6C47FF; color: #fff; }
+.ps-opt-text { font-size: 16px; flex: 1; word-break: break-word; overflow-wrap: break-word; min-width: 0; line-height: 1.5; }
+
+.ps-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+.ps-nav-count { color: var(--text-muted); font-size: 13px; font-weight: 600; }
+
+/* Result */
+.ps-result-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 40px 32px; max-width: 720px; margin: 0 auto; }
+.ps-review-q { display: flex; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid; margin-bottom: 10px; }
+.ps-review-q-text { font-weight: 600; font-size: 15px; margin-bottom: 6px; word-break: break-word; }
+
+@media (max-width: 640px) {
+  /* Result page stays as a normal scroll page */
+  .ps-page { overflow-x: hidden; }
+  .ps-container { padding: 12px; max-width: 100%; }
+  .ps-result-card { padding: 16px 12px; border-radius: 12px; }
+  .ps-review-q { padding: 10px; gap: 8px; }
+  .ps-review-q-text { font-size: 13px; }
+
+  /* Solving phase: fixed viewport layout like native app */
+  .ps-page-solving {
+    height: 100dvh;
+    min-height: unset; /* override .ps-page min-height: 100vh — on iOS 100vh > 100dvh causing overflow */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ps-page-solving > nav {
+    flex-shrink: 0; /* Navbar must not shrink in the flex column */
+  }
+  .ps-page-solving .ps-container {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    padding: 0; max-width: 100%;
+  }
+  .ps-page-solving .ps-header {
+    flex-shrink: 0;
+    padding: 10px 14px 8px;
+    margin-bottom: 0;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ps-page-solving .ps-title { font-size: 15px; }
+  .ps-page-solving .ps-meta { font-size: 11px; }
+  .ps-page-solving .ps-timer { font-size: 18px; padding: 5px 10px; }
+
+  /* Dots strip: horizontal scroll, no wrap */
+  .ps-page-solving .ps-progress {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 12px;
+    gap: 6px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .ps-page-solving .ps-dot {
+    width: 30px; height: 30px;
+    font-size: 11px; border-radius: 7px;
+    flex-shrink: 0;
+  }
+
+  /* Question card: scrollable, fills remaining space */
+  .ps-page-solving .ps-q-card {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    border-radius: 0;
+    border-left: none; border-right: none; border-top: none;
+    margin-bottom: 0;
+    padding: 16px 14px;
+  }
+  .ps-page-solving .ps-q-num { font-size: 11px; margin-bottom: 10px; }
+  .ps-page-solving .ps-q-text { font-size: 16px; line-height: 1.6; margin-bottom: 16px; }
+  .ps-page-solving .ps-options { gap: 8px; }
+  .ps-page-solving .ps-opt { padding: 12px 12px; gap: 10px; border-radius: 10px; }
+  .ps-page-solving .ps-opt-label { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; }
+  .ps-page-solving .ps-opt-text { font-size: 14px; }
+
+  /* Nav bar: always pinned at bottom */
+  .ps-page-solving .ps-nav {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+  }
+}

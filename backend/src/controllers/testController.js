@@ -17,7 +17,7 @@ const createTest = async (req, res, next) => {
 
     // Always check DB for genuinely active tests (in-memory cache can be cold after restart)
     const { rows: dbActiveRows } = await db.query(
-      "SELECT id FROM tests WHERE user_id = ? AND status = 'active'",
+      "SELECT id FROM tp_tests WHERE user_id = ? AND status = 'active'",
       [userId]
     );
     if (dbActiveRows.length > 0) {
@@ -56,8 +56,8 @@ const startTest = async (req, res, next) => {
     const { rows: questions } = await db.query(`
       SELECT tq.question_order, tq.question_id,
              q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.difficulty
-      FROM test_questions tq
-      JOIN questions q ON q.id = tq.question_id
+      FROM tp_test_questions tq
+      JOIN tp_questions q ON q.id = tq.question_id
       WHERE tq.test_id = ?
       ORDER BY tq.question_order
     `, [testId]);
@@ -123,16 +123,16 @@ const getUserTests = async (req, res, next) => {
              t.started_at, t.submitted_at, t.created_at,
              r.score, r.correct, r.incorrect, r.time_taken_seconds,
              c.name as category_name
-      FROM tests t
-      LEFT JOIN test_results r ON r.test_id = t.id
-      LEFT JOIN categories c ON c.id = t.category_id
+      FROM tp_tests t
+      LEFT JOIN tp_test_results r ON r.test_id = t.id
+      LEFT JOIN tp_categories c ON c.id = t.category_id
       WHERE t.user_id = ? ${statusClause}
       ORDER BY t.created_at DESC
       LIMIT ? OFFSET ?
     `, [...params, parseInt(limit), offset]);
 
     const { rows: countRows } = await db.query(
-      `SELECT COUNT(*) as total FROM tests t WHERE t.user_id = ? ${statusClause}`,
+      `SELECT COUNT(*) as total FROM tp_tests t WHERE t.user_id = ? ${statusClause}`,
       [req.user.id, ...(status ? [status] : [])]
     );
     const total = countRows[0].total;

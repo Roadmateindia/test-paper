@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  StyleSheet, Alert, ActivityIndicator,
+  StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import useAuthStore from '../store/authStore';
@@ -15,6 +15,7 @@ export default function SetupScreen() {
   const [institutes, setInstitutes] = useState([]);
   const [selectedCat, setSelectedCat] = useState(null);
   const [selectedInst, setSelectedInst] = useState(null);
+  const [referralCode, setReferralCode] = useState('');
   const [loading, setLoading] = useState(false);
   const { updateProfile } = useAuthStore();
 
@@ -27,7 +28,7 @@ export default function SetupScreen() {
     if (!name.trim() || !selectedCat) return;
     setLoading(true);
     try {
-      await updateProfile({ name: name.trim(), categoryId: selectedCat.id, instituteId: selectedInst?.id || null });
+      await updateProfile({ name: name.trim(), categoryId: selectedCat.id, instituteId: selectedInst?.id || null, referralCode: referralCode.trim() || undefined });
     } catch {
       Alert.alert('Error', 'Failed to save profile. Please try again.');
     } finally {
@@ -37,7 +38,8 @@ export default function SetupScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Set up your profile</Text>
         <View style={styles.progress}>
           {[1, 2, 3].map(s => (
@@ -100,6 +102,20 @@ export default function SetupScreen() {
           <View style={styles.step}>
             <Text style={styles.label}>Institute / Library</Text>
             <Text style={styles.sublabel}>Optional — helps track batch performance</Text>
+            {/* Referral code */}
+            <View style={{ marginTop: 4, gap: 6 }}>
+              <Text style={styles.sublabel}>Referral code (optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. TK8X2A"
+                placeholderTextColor={colors.textMuted}
+                value={referralCode}
+                onChangeText={t => setReferralCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={10}
+              />
+            </View>
             <TouchableOpacity
               style={[styles.optCard, !selectedInst && styles.optCardActive]}
               onPress={() => setSelectedInst(null)}
@@ -129,6 +145,7 @@ export default function SetupScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

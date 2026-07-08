@@ -9,10 +9,10 @@ const getQuestionsForUser = async (userId, categoryId, subjectId, count) => {
     ({ rows } = await db.query(`
       SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
              q.correct_option, q.difficulty, q.explanation
-      FROM questions q
+      FROM tp_questions q
       WHERE q.category_id = ? AND q.subject_id = ? AND q.is_active = 1
         AND q.id NOT IN (
-          SELECT question_id FROM user_question_history WHERE user_id = ?
+          SELECT question_id FROM tp_user_question_history WHERE user_id = ?
         )
       ORDER BY RAND()
       LIMIT ?
@@ -21,10 +21,10 @@ const getQuestionsForUser = async (userId, categoryId, subjectId, count) => {
     ({ rows } = await db.query(`
       SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
              q.correct_option, q.difficulty, q.explanation
-      FROM questions q
+      FROM tp_questions q
       WHERE q.category_id = ? AND q.is_active = 1
         AND q.id NOT IN (
-          SELECT question_id FROM user_question_history WHERE user_id = ?
+          SELECT question_id FROM tp_user_question_history WHERE user_id = ?
         )
       ORDER BY RAND()
       LIMIT ?
@@ -39,7 +39,7 @@ const getQuestionsForUser = async (userId, categoryId, subjectId, count) => {
     const { rows: fallback } = await db.query(`
       SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
              q.correct_option, q.difficulty, q.explanation
-      FROM questions q
+      FROM tp_questions q
       WHERE q.category_id = ? AND q.is_active = 1
         AND q.id NOT IN (${placeholders})
       ORDER BY RAND()
@@ -74,17 +74,17 @@ const createTest = async ({ userId, categoryId, subjectId = null, numQuestions, 
     const expiresAt = new Date(Date.now() + timeLimitMinutes * 60 * 1000);
     const expiresAtStr = expiresAt.toISOString().slice(0, 19).replace('T', ' ');
 
-    const { rows: cats } = await client.query('SELECT name FROM categories WHERE id = ?', [effectiveCategoryId]);
+    const { rows: cats } = await client.query('SELECT name FROM tp_categories WHERE id = ?', [effectiveCategoryId]);
     const catName = cats[0]?.name || 'Test';
 
     await client.query(`
-      INSERT INTO tests (id, user_id, category_id, subject_id, title, total_questions, time_limit_minutes, status, expires_at)
+      INSERT INTO tp_tests (id, user_id, category_id, subject_id, title, total_questions, time_limit_minutes, status, expires_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
     `, [testId, userId, effectiveCategoryId, subjectId, `${catName} - Practice Test`, questions.length, timeLimitMinutes, expiresAtStr]);
 
     for (let i = 0; i < questions.length; i++) {
       await client.query(
-        'INSERT INTO test_questions (id, test_id, question_id, question_order) VALUES (?, ?, ?, ?)',
+        'INSERT INTO tp_test_questions (id, test_id, question_id, question_order) VALUES (?, ?, ?, ?)',
         [uuidv4(), testId, questions[i].id, i + 1]
       );
     }
@@ -108,12 +108,12 @@ const createTest = async ({ userId, categoryId, subjectId = null, numQuestions, 
 
 const startTest = async (testId, userId) => {
   await db.query(`
-    UPDATE tests SET status = 'active', started_at = COALESCE(started_at, NOW())
+    UPDATE tp_tests SET status = 'active', started_at = COALESCE(started_at, NOW())
     WHERE id = ? AND user_id = ? AND status IN ('pending', 'active')
   `, [testId, userId]);
 
   const { rows } = await db.query(
-    "SELECT * FROM tests WHERE id = ? AND user_id = ? AND status = 'active'",
+    "SELECT * FROM tp_tests WHERE id = ? AND user_id = ? AND status = 'active'",
     [testId, userId]
   );
   if (!rows.length) throw new Error('Test not found or not accessible');
@@ -126,7 +126,7 @@ const submitTest = async (testId, userId, answers) => {
     await client.query('BEGIN');
 
     const { rows: tests } = await client.query(
-      `SELECT * FROM tests WHERE id = ? AND user_id = ? AND status IN ('active','pending')`,
+      `SELECT * FROM tp_tests WHERE id = ? AND user_id = ? AND status IN ('active','pending')`,
       [testId, userId]
     );
     if (!tests.length) throw new Error('Test not found or already submitted');
@@ -134,8 +134,8 @@ const submitTest = async (testId, userId, answers) => {
 
     const { rows: testQuestions } = await client.query(`
       SELECT tq.id, tq.question_id, tq.question_order, q.correct_option
-      FROM test_questions tq
-      JOIN questions q ON q.id = tq.question_id
+      FROM tp_test_questions tq
+      JOIN tp_questions q ON q.id = tq.question_id
       WHERE tq.test_id = ?
     `, [testId]);
 
@@ -150,7 +150,7 @@ const submitTest = async (testId, userId, answers) => {
       else incorrect++;
 
       await client.query(`
-        UPDATE test_questions SET user_answer = ?, is_correct = ?, answered_at = NOW()
+        UPDATE tp_test_questions SET user_answer = ?, is_correct = ?, answered_at = NOW()
         WHERE id = ?
       `, [userAnswer, isCorrect, tq.id]);
     }
@@ -160,17 +160,17 @@ const submitTest = async (testId, userId, answers) => {
     const startedAt = test.started_at ? new Date(test.started_at) : new Date();
     const timeTaken = Math.floor((Date.now() - startedAt.getTime()) / 1000);
 
-    await client.query(`UPDATE tests SET status = 'completed', submitted_at = NOW() WHERE id = ?`, [testId]);
+    await client.query(`UPDATE tp_tests SET status = 'completed', submitted_at = NOW() WHERE id = ?`, [testId]);
 
     const resultId = uuidv4();
     await client.query(`
-      INSERT INTO test_results (id, test_id, user_id, total_questions, attempted, correct, incorrect, skipped, score, time_taken_seconds)
+      INSERT INTO tp_test_results (id, test_id, user_id, total_questions, attempted, correct, incorrect, skipped, score, time_taken_seconds)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [resultId, testId, userId, testQuestions.length, attempted, correct, incorrect, skipped, score.toFixed(2), timeTaken]);
 
     for (const tq of testQuestions) {
       await client.query(`
-        INSERT IGNORE INTO user_question_history (id, user_id, question_id, test_id)
+        INSERT IGNORE INTO tp_user_question_history (id, user_id, question_id, test_id)
         VALUES (?, ?, ?, ?)
       `, [uuidv4(), userId, tq.question_id, testId]);
     }
@@ -188,7 +188,7 @@ const submitTest = async (testId, userId, answers) => {
 
 const getTestResult = async (testId, userId) => {
   const { rows: results } = await db.query(
-    'SELECT * FROM test_results WHERE test_id = ? AND user_id = ?',
+    'SELECT * FROM tp_test_results WHERE test_id = ? AND user_id = ?',
     [testId, userId]
   );
   if (!results.length) throw new Error('Result not found');
@@ -197,8 +197,8 @@ const getTestResult = async (testId, userId) => {
     SELECT tq.question_order, tq.user_answer, tq.is_correct,
            q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
            q.correct_option, q.explanation, q.difficulty
-    FROM test_questions tq
-    JOIN questions q ON q.id = tq.question_id
+    FROM tp_test_questions tq
+    JOIN tp_questions q ON q.id = tq.question_id
     WHERE tq.test_id = ?
     ORDER BY tq.question_order
   `, [testId]);

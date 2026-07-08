@@ -1,13 +1,13 @@
 const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
+  host: process.env.DB_HOST || '82.112.235.7',
   port: parseInt(process.env.DB_PORT) || 3306,
-  database: process.env.DB_NAME || 'testprep_db',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || 'ravindra',
+  user: process.env.DB_USER || 'ravindra',
+  password: process.env.DB_PASSWORD || 'Roadmate@2025',
   waitForConnections: true,
-  connectionLimit: 20,
+  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '5'),
   queueLimit: 0,
   enableKeepAlive: true,
   timezone: '+00:00',
